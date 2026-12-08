@@ -1,40 +1,82 @@
+import { ArrowUpRight } from "lucide-react";
+import { Page, PageHeader, labelClass } from "../components/Page";
+import { usePreferences } from "../components/preferences-context";
+import { L } from "../components/l";
+import { asset } from "../components/asset";
+
+const books = [
+  {
+    title: "Gedanken um 3 Uhr nachts",
+    kind: L("Essays", "Essays"),
+    cover: asset("/cover1.webp"),
+    description: L(
+      "A collection of philosophical essays on a wide range of topics.",
+      "Eine Sammlung von philosophischen Essays über eine große Breite an Themen."
+    ),
+    shop: { label: "Amazon", href: "https://amzn.eu/d/4QYHuPu" },
+  },
+  {
+    title: "Alles was nichts bedeutet",
+    kind: L("Short story", "Kurzgeschichte"),
+    cover: asset("/cover2.webp"),
+    description: L(
+      "A philosophical short story about the meaning of life.",
+      "Eine philosophische Kurzgeschichte über den Sinn des Lebens."
+    ),
+    shop: {
+      label: "Thalia",
+      href: "https://www.thalia.de/shop/home/artikeldetails/A1069583813",
+    },
+  },
+];
+
 export default function Books() {
+  const { t, lang } = usePreferences();
+
   return (
-    <div
-      className="relative min-h-screen bg-cover bg-center bg-no-repeat px-6 py-16 text-center"
-      style={{ backgroundImage: "url('/writing.jpg')" }}
-    >
-      <div className="absolute inset-0 bg-gray-950/65" />
-      <div className="relative z-10">
-        <h1 className="text-3xl font-bold text-cyan-400">Books</h1>
-        <p className="text-gray-100 mt-4">I wrote these Books</p>
-        <div className="mt-10 flex flex-col items-center gap-8">
-          {/* Book 1 */}
-          <div className="bg-gray-900/85 rounded-lg p-6 w-full max-w-md shadow-lg backdrop-blur-sm">
+    <Page>
+      <PageHeader
+        title={t(L("Books", "Bücher"))}
+        intro={t(
+          L(
+            "I have written two books on philosophy, both in German.",
+            "Ich habe zwei Bücher über Philosophie geschrieben."
+          )
+        )}
+      />
+
+      <ul className="mt-14 space-y-12">
+        {books.map((book) => (
+          <li
+            key={book.title}
+            className="flex flex-col gap-6 border-t border-zinc-800/80 pt-8 sm:flex-row sm:gap-10"
+          >
             <img
-              src="/cover1.jpg"
-              alt="Book 1 Cover"
-              className="mx-auto mb-4 rounded-md w-40 h-56 object-cover"
+              src={book.cover}
+              alt={t(L(`Cover of ${book.title}`, `Cover von ${book.title}`))}
+              className="w-36 shrink-0 self-start rounded-sm shadow-[0_16px_40px_-12px_rgb(0_0_0/0.9)] ring-1 ring-white/10 sm:w-44"
             />
-            <h2 className="text-xl font-semibold text-cyan-300 mb-2">Gedanken um 3 Uhr nachts</h2>
-            <p className="text-gray-100">
-              Eine sammlung von Philosophischen essays über eine große breite an Themen. Order on <a href="https://amzn.eu/d/4QYHuPu" className="href">Amazon</a>
-            </p>
-          </div>
-          {/* Book 2 */}
-          <div className="bg-gray-900/85 rounded-lg p-6 w-full max-w-md shadow-lg backdrop-blur-sm">
-            <img
-              src="/cover2.jpg"
-              alt="Book 2 Cover"
-              className="mx-auto mb-4 rounded-md w-40 h-56 object-cover"
-            />
-            <h2 className="text-xl font-semibold text-cyan-300 mb-2">Alles was nichts bedeutet</h2>
-            <p className="text-gray-100">
-              Eine Philosophische Kurzgeschichte über den Sinn des Lebens. Order on <a href="https://www.thalia.de/shop/home/artikeldetails/A1069583813">Thalia</a>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+            <div className="min-w-0 max-w-xl">
+              <p className={labelClass}>{t(book.kind)}</p>
+              <h2 lang="de" className="mt-2 font-serif text-3xl leading-tight text-zinc-50">
+                {book.title}
+              </h2>
+              <p lang={lang} className="mt-3 text-[15px] leading-7 text-zinc-400">
+                {t(book.description)}
+              </p>
+              <a
+                href={book.shop.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group mt-5 inline-flex items-center gap-1 text-sm text-zinc-200 transition hover:text-cyan-300"
+              >
+                {t(L(`Order on ${book.shop.label}`, `Bei ${book.shop.label} bestellen`))}
+                <ArrowUpRight size={14} className="text-zinc-500 group-hover:text-cyan-300" />
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Page>
   );
 }

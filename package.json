@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "deploy": "gh-pages -d dist",
+    "build:grossero": "vite build --outDir dist-grossero",
+    "deploy:grossero": "npm run build:grossero && python3 -I scripts/deploy_grossero.py"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.12",
@@ -36,4 +38,3 @@
     "vite": "^7.1.2"
   }
 }
-
