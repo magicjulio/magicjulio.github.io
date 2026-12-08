@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# grossero.de deploy
+dist-grossero
+.env.deploy
+backups

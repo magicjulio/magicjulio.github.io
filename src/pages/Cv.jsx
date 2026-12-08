@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ArrowUpRight, Download } from "lucide-react";
+import { usePreferences } from "../components/preferences-context";
+import { L } from "../components/l";
+import { asset } from "../components/asset";
 
 const MotionDiv = motion.div;
-
-/** Small helper so every string carries both languages next to each other. */
-const L = (en, de) => ({ en, de });
 
 const profile = {
   name: "Julius Grosserode",
@@ -79,7 +79,7 @@ const contests = [
       "Qualified through the Cyber Security Challenge Germany and took part in the national finals.",
       "Über die Cyber Security Challenge Germany qualifiziert und am Bundesfinale teilgenommen."
     ),
-    images: ["/dhm2.png"],
+    images: [asset("/dhm2.webp")],
     link: { href: "https://hacking-meisterschaft.de/", label: "hacking-meisterschaft.de" },
   },
   {
@@ -89,7 +89,7 @@ const contests = [
       "Preparation seminars for the International Physics Olympiad in Göttingen, Würzburg, Frankfurt am Main and Jena — lectures and exchange.",
       "Vorbereitungsseminare für die Internationale Physik-Olympiade in Göttingen, Würzburg, Frankfurt am Main und Jena — Vorlesungen und Austausch."
     ),
-    images: ["/orpheus.JPG"],
+    images: [asset("/orpheus.webp")],
     link: {
       href: "https://www.orpheus-verein.de/de/uber-uns/veranstaltungen/",
       label: "orpheus-verein.de",
@@ -104,7 +104,7 @@ const contests = [
   {
     title: L("Europe project", "Europaprojekt"),
     meta: L("German-Italian exchange", "Deutsch-italienischer Austausch"),
-    images: ["/europa.png", "/europa_c.jpg"],
+    images: [asset("/europa.webp"), asset("/europa_c.webp")],
     link: {
       href: "https://www.jkg-garbsen.de/portal/meldungen/deutsch-italienisches-europa-projekt-2023-1244-22.html?rubrik=900000004",
       label: "jkg-garbsen.de",
@@ -117,7 +117,7 @@ const contests = [
       "Two weeks of intensive language practice and everyday life in Brighton.",
       "Zwei Wochen intensive Sprachpraxis und Alltag in Brighton."
     ),
-    images: [{ src: "/en_c1.jpg", portrait: true }, { src: "/newton.png" }],
+    images: [{ src: asset("/en_c1.webp"), portrait: true }, { src: asset("/newton.webp") }],
   },
   {
     title: L("Youth media camp Nordwest", "Jugend Medien Camp Nordwest"),
@@ -136,9 +136,9 @@ const contests = [
       "Besuch politischer Institutionen in Berlin mit Redaktionen aus ganz Deutschland."
     ),
     images: [
-      { src: "/unz.png" },
-      { src: "/berlin.png" },
-      { src: "/berlin2.png", portrait: true },
+      { src: asset("/unz.webp") },
+      { src: asset("/berlin.webp") },
+      { src: asset("/berlin2.webp"), portrait: true },
     ],
     link: {
       href: "https://www.ndr.de/kultur/Die-Ellipse-Beste-Schuelerzeitung-Deutschlands-kommt-aus-Garbsen,ellipse100.html",
@@ -155,7 +155,7 @@ const courses = [
       "Harvard's introduction to computer science, taken online and finished with the final project.",
       "Harvards Einführung in die Informatik, online belegt und mit dem Abschlussprojekt beendet."
     ),
-    images: ["/certs/CS50x.png"],
+    images: [asset("/certs/CS50x.webp")],
     link: { href: "https://cs50.harvard.edu/x", label: "cs50.harvard.edu" },
   },
   {
@@ -165,7 +165,7 @@ const courses = [
       "Several hands-on courses on ethical hacking, machine learning and web development.",
       "Mehrere praxisnahe Kurse zu Ethical Hacking, Machine Learning und Webentwicklung."
     ),
-    images: ["/certs/UC-55d68018-1884-4d7d-a9ab-4b176f7ad429.jpg"],
+    images: [asset("/certs/UC-55d68018-1884-4d7d-a9ab-4b176f7ad429.webp")],
   },
   {
     title: L("CTFs", "CTFs"),
@@ -175,6 +175,15 @@ const courses = [
 ];
 
 const engagement = [
+  {
+    title: L("AI Safety Hannover", "AI Safety Hannover"),
+    meta: L("Leibniz University Hannover", "Leibniz Universität Hannover"),
+    detail: L(
+      "A new local group for people in Hannover who want to understand the risks from advanced AI and help reduce them.",
+      "Eine neue Gruppe für Menschen in Hannover, die die Risiken fortgeschrittener KI verstehen und verringern wollen."
+    ),
+    link: { href: "https://ai-safety-hannover.de/", label: "ai-safety-hannover.de" },
+  },
   {
     title: L("Founder of the CTF team at LUH", "Gründer des CTF-Teams an der LUH"),
     meta: L("Leibniz University Hannover", "Leibniz Universität Hannover"),
@@ -190,7 +199,7 @@ const engagement = [
       "During my time in the editorial team the paper won several awards — among them best school newspaper in Germany.",
       "Während meiner Zeit in der Redaktion wurde die Zeitung mehrfach ausgezeichnet — unter anderem als beste Schülerzeitung Deutschlands in der Kategorie Gymnasium."
     ),
-    images: [{ src: "/sz.png", portrait: true }],
+    images: [{ src: asset("/sz.webp"), portrait: true }],
   }
 ];
 
@@ -198,13 +207,13 @@ const other = [
   {
     title: L("Author", "Autor"),
     meta: L("Two books on philosophy", "Zwei Bücher über Philosophie"),
-    images: [{ src: "/cover1.jpg", portrait: true }, { src: "/cover2.jpg", portrait: true }],
+    images: [{ src: asset("/cover1.webp"), portrait: true }, { src: asset("/cover2.webp"), portrait: true }],
     link: { href: "/books", label: L("More about the books", "Mehr zu den Büchern") },
   },
   {
     title: L("Magician", "Zauberer"),
     meta: L("A lockdown hobby that got out of hand", "Ein Corona-Hobby, das eskaliert ist"),
-    images: ["/magic.png"],
+    images: [asset("/magic.webp")],
     link: { href: "https://youtu.be/H_jV_IhDBBI", label: "Music Video YouTube" },
   },
   {
@@ -223,7 +232,7 @@ const languages = [
     title: L("English", "Englisch"),
     meta: L("Fluent · C1", "Fließend · C1"),
     detail: L(" ", " "),
-    images: [{ src: "/en_c1.jpg", portrait: true }],
+    images: [{ src: asset("/en_c1.webp"), portrait: true }],
   },
   {
     title: L("Spanish", "Spanisch"),
@@ -257,15 +266,18 @@ const links = [
     href: "https://juliuspy.substack.com/",
     meta: L("Philosophy and Politics", "Philosophie und Politik"),
   },
+  {
+    label: "Dreierlei",
+    href: "https://www.instagram.com/dreierlei6/",
+    meta: L("Blog on Instagram", "Blog auf Instagram"),
+  },
 
 
 ];
 
 export default function Cv() {
-  const [lang, setLang] = useState("en");
+  const { t } = usePreferences();
   const [detail, setDetail] = useState(null);
-
-  const t = (value) => (value && typeof value === "object" && "en" in value ? value[lang] : value);
 
   useEffect(() => {
     if (!detail) return undefined;
@@ -340,7 +352,7 @@ export default function Cv() {
         <header className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-5">
             <img
-              src="/me.jpg"
+              src={asset("/me.webp")}
               alt={profile.name}
               className="h-20 w-20 shrink-0 rounded-md object-cover object-[50%_22%] grayscale-[0.15] sm:h-24 sm:w-24"
             />
@@ -358,27 +370,8 @@ export default function Cv() {
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Language toggle */}
-            <div className="inline-flex items-center rounded-full border border-zinc-800 p-[3px] text-[11px] leading-none">
-              {["en", "de"].map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  aria-pressed={lang === code}
-                  className={`btn-plain !rounded-full !px-2 !py-1 font-medium uppercase tracking-wider transition ${
-                    lang === code
-                      ? "!bg-zinc-200 text-zinc-900"
-                      : "text-zinc-500 hover:text-zinc-300"
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
-
             <a
-              href="/cv.pdf"
+              href={asset("/cv.pdf")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 px-3 py-1.5 text-xs !text-zinc-300 transition hover:border-zinc-600 hover:!text-zinc-100"
@@ -526,7 +519,7 @@ export default function Cv() {
                 <button
                   type="button"
                   onClick={() => setDetail(null)}
-                  aria-label="Close"
+                  aria-label={t(L("Close", "Schließen"))}
                   className="btn-plain -mt-1 text-zinc-500 hover:text-zinc-200"
                 >
                   <X size={18} />

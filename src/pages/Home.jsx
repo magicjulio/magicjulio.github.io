@@ -1,205 +1,108 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { ExternalLink, GitFork, Github, Pause, Play, Star } from "lucide-react";
-
-const MotionButton = motion.button;
-const MotionDiv = motion.div;
-const MotionH1 = motion.h1;
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, Star } from "lucide-react";
+import { Page, PageHeader, Section, inlineLinkClass } from "../components/Page";
+import InterestCloud from "../components/InterestCloud";
+import LifeLayer, { LifeStatus } from "../components/LifeLayer";
+import { usePreferences } from "../components/preferences-context";
+import { L } from "../components/l";
 
 const GITHUB_REPOS_URL =
   "https://api.github.com/users/magicjulio/repos?sort=updated&per_page=100";
+const GITHUB_PROFILE_URL = "https://github.com/magicjulio";
+const LINKEDIN_URL = "https://www.linkedin.com/in/julius-grosserode-20219b222/";
+const EMAIL = "julius@grossero.de";
 
 const hiddenRepoNames = new Set(["magicjulio", "magicjulio.github.io"]);
-const CELL_SIZE = 10;
-const CONWAY_TICK_MS = 140;
-const NAME_RANDOM_FILL = 0.08;
+const INITIAL_PROJECT_COUNT = 10;
 
-const letterPatterns = {
-  J: ["00111", "00010", "00010", "00010", "10010", "10010", "01100"],
-  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
-  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
-  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
-  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+// GitHub's own colours for the languages in my repos.
+const languageColors = {
+  Python: "#3572A5",
+  JavaScript: "#f1e05a",
+  TypeScript: "#3178c6",
+  Java: "#b07219",
+  "Jupyter Notebook": "#DA5B0B",
+  HTML: "#e34c26",
+  CSS: "#663399",
+  C: "#555555",
+  "C#": "#178600",
+  PowerShell: "#012456",
 };
 
-function formatRepoName(name) {
-  return name
-    .replace(/[-_]/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
+const textLinkClass =
+  "group inline-flex items-center gap-1 text-zinc-200 transition hover:text-cyan-300";
+const controlBase =
+  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-normal transition focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:pointer-events-none disabled:opacity-40";
+const controlQuiet = `${controlBase} border-zinc-800 bg-transparent text-zinc-300 hover:border-zinc-600 hover:text-zinc-100`;
 
-function formatDate(date) {
-  return new Intl.DateTimeFormat("en", {
+function formatDate(date, lang) {
+  return new Intl.DateTimeFormat(lang, {
     month: "short",
     year: "numeric",
   }).format(new Date(date));
 }
 
-function cellKey(col, row) {
-  return `${col},${row}`;
-}
+function ProjectRow({ project }) {
+  const { t, lang } = usePreferences();
 
-function parseCellKey(key) {
-  return key.split(",").map(Number);
-}
-
-function createJuliusSeed(cols, rows) {
-  const name = "JULIUS";
-  const scale = cols > 90 ? 3 : 2;
-  const letterWidth = 5 * scale;
-  const letterHeight = 7 * scale;
-  const letterGap = scale;
-  const nameWidth = name.length * letterWidth + (name.length - 1) * letterGap;
-  const startCol = Math.floor((cols - nameWidth) / 2);
-  const startRow = Math.floor((rows - letterHeight) / 2);
-  const cells = new Set();
-
-  [...name].forEach((letter, letterIndex) => {
-    const pattern = letterPatterns[letter];
-    const letterOffset = letterIndex * (letterWidth + letterGap);
-
-    pattern.forEach((line, y) => {
-      [...line].forEach((value, x) => {
-        if (value !== "1") return;
-
-        for (let dy = 0; dy < scale; dy += 1) {
-          for (let dx = 0; dx < scale; dx += 1) {
-            cells.add(
-              cellKey(
-                startCol + letterOffset + x * scale + dx,
-                startRow + y * scale + dy
-              )
-            );
-          }
-        }
-      });
-    });
-  });
-
-  const noisePadding = 7 * scale;
-  for (let row = startRow - noisePadding; row < startRow + letterHeight + noisePadding; row += 1) {
-    for (let col = startCol - noisePadding; col < startCol + nameWidth + noisePadding; col += 1) {
-      if (
-        col >= 0 &&
-        row >= 0 &&
-        col < cols &&
-        row < rows &&
-        Math.random() < NAME_RANDOM_FILL
-      ) {
-        cells.add(cellKey(col, row));
-      }
-    }
-  }
-
-  return cells;
-}
-
-function getNextGeneration(cells, cols, rows) {
-  const neighborCounts = new Map();
-
-  cells.forEach((key) => {
-    const [col, row] = parseCellKey(key);
-
-    for (let y = row - 1; y <= row + 1; y += 1) {
-      for (let x = col - 1; x <= col + 1; x += 1) {
-        if ((x === col && y === row) || x < 0 || y < 0 || x >= cols || y >= rows) {
-          continue;
-        }
-
-        const neighborKey = cellKey(x, y);
-        neighborCounts.set(neighborKey, (neighborCounts.get(neighborKey) || 0) + 1);
-      }
-    }
-  });
-
-  const nextCells = new Set();
-
-  neighborCounts.forEach((count, key) => {
-    if (count === 3 || (count === 2 && cells.has(key))) {
-      nextCells.add(key);
-    }
-  });
-
-  return nextCells;
+  return (
+    <li className="group relative flex flex-col gap-2 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-10">
+      <div className="min-w-0">
+        <a
+          href={project.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-mono text-sm text-zinc-100 transition after:absolute after:inset-0 group-hover:text-cyan-300"
+        >
+          {project.name}
+        </a>
+        {project.description && (
+          <p className="mt-1 text-sm leading-6 text-zinc-400">{project.description}</p>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-zinc-500">
+        {project.homepage && (
+          <a
+            href={project.homepage}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative z-10 inline-flex items-center gap-1 text-zinc-300 hover:text-cyan-300"
+          >
+            Live <ArrowUpRight size={12} />
+          </a>
+        )}
+        {project.language && (
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="size-2 ring-1 ring-inset ring-white/15"
+              style={{ backgroundColor: languageColors[project.language] ?? "#71717a" }}
+            />
+            {project.language}
+          </span>
+        )}
+        {project.stars > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <Star size={12} aria-hidden="true" />
+            {project.stars}
+            <span className="sr-only"> {t(L("stars", "Sterne"))}</span>
+          </span>
+        )}
+        <span className="tabular-nums sm:w-16 sm:text-right">
+          {formatDate(project.updatedAt, lang)}
+        </span>
+      </div>
+    </li>
+  );
 }
 
 export default function Home() {
+  const { t, lang } = usePreferences();
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
-  const [projectsError, setProjectsError] = useState("");
-  const [conwayRunning, setConwayRunning] = useState(false);
-  const [conwayStarted, setConwayStarted] = useState(false);
-  const [conwayGeneration, setConwayGeneration] = useState(0);
-  const canvasRef = useRef(null);
-  const conwayCellsRef = useRef(new Set());
-  const conwaySizeRef = useRef({ cols: 0, rows: 0 });
-
-  const scrollToSection = (id) => {
-    document.getElementById(id).scrollIntoView({ behavior: "smooth" });
-  };
-
-  const drawConway = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const context = canvas.getContext("2d");
-    const { width, height } = canvas.getBoundingClientRect();
-
-    context.clearRect(0, 0, width, height);
-    context.fillStyle = "rgba(34, 211, 238, 0.62)";
-
-    conwayCellsRef.current.forEach((key) => {
-      const [col, row] = parseCellKey(key);
-      context.fillRect(col * CELL_SIZE + 1, row * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
-    });
-  }, []);
-
-  const resizeConwayCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const { width, height } = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-
-    const context = canvas.getContext("2d");
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const cols = Math.ceil(width / CELL_SIZE);
-    const rows = Math.ceil(height / CELL_SIZE);
-    conwaySizeRef.current = { cols, rows };
-
-    if (conwayStarted) {
-      conwayCellsRef.current = createJuliusSeed(cols, rows);
-      setConwayGeneration(0);
-    }
-
-    drawConway();
-  }, [conwayStarted, drawConway]);
-
-  const startConway = useCallback(() => {
-    const { cols, rows } = conwaySizeRef.current;
-    conwayCellsRef.current = createJuliusSeed(cols, rows);
-    setConwayGeneration(0);
-    setConwayStarted(true);
-    setConwayRunning(true);
-    requestAnimationFrame(drawConway);
-  }, [drawConway]);
-
-  const toggleConway = () => {
-    if (conwayRunning) {
-      setConwayRunning(false);
-      return;
-    }
-
-    if (!conwayStarted) {
-      startConway();
-      return;
-    }
-
-    setConwayRunning(true);
-  };
+  const [projectsError, setProjectsError] = useState(false);
+  const [showAllProjects, setShowAllProjects] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -225,12 +128,10 @@ export default function Home() {
           )
           .map((repo) => ({
             id: repo.id,
-            title: formatRepoName(repo.name),
             name: repo.name,
-            description: repo.description || "Open source project on GitHub.",
+            description: repo.description,
             language: repo.language,
             stars: repo.stargazers_count,
-            forks: repo.forks_count,
             updatedAt: repo.pushed_at || repo.updated_at,
             repoUrl: repo.html_url,
             homepage: repo.homepage,
@@ -239,7 +140,7 @@ export default function Home() {
         setProjects(visibleRepos);
       } catch (error) {
         if (error.name !== "AbortError") {
-          setProjectsError("Could not load GitHub projects right now.");
+          setProjectsError(true);
         }
       } finally {
         setProjectsLoading(false);
@@ -251,243 +152,180 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    resizeConwayCanvas();
-    window.addEventListener("resize", resizeConwayCanvas);
-
-    return () => window.removeEventListener("resize", resizeConwayCanvas);
-  }, [resizeConwayCanvas]);
-
-  useEffect(() => {
-    if (!conwayRunning) return undefined;
-
-    const interval = window.setInterval(() => {
-      const { cols, rows } = conwaySizeRef.current;
-      const nextCells = getNextGeneration(conwayCellsRef.current, cols, rows);
-      conwayCellsRef.current =
-        nextCells.size > 0 ? nextCells : createJuliusSeed(cols, rows);
-      setConwayGeneration((generation) => generation + 1);
-      drawConway();
-    }, CONWAY_TICK_MS);
-
-    return () => window.clearInterval(interval);
-  }, [conwayRunning, drawConway]);
+  const visibleProjects = showAllProjects
+    ? projects
+    : projects.slice(0, INITIAL_PROJECT_COUNT);
 
   return (
-    <>
-      {/* Hero Section */}
-      <section id="home" className="relative h-screen overflow-hidden flex flex-col justify-center items-center text-center px-4">
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 h-full w-full opacity-80"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gray-950/20" />
-        <div className="relative z-10 flex flex-col items-center">
-        <MotionH1
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1 }}
-          className="text-4xl md:text-6xl font-extrabold text-cyan-400"
-        >
-          Hi, I'm <span className="text-white">Julius</span>
-        </MotionH1>
-        <p className="mt-4 text-lg md:text-xl text-gray-300 max-w-xl">
-          I Study <span className="text-cyan-400">Computer Science</span> at LUH .
-        </p>
-        <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
-        <MotionButton
-      onClick={() => scrollToSection("projects")}
-      className="inline-flex items-center justify-center px-6 py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-2xl shadow-lg transition"
-    >
-      View My Work
-</MotionButton>
-          <MotionButton
-            onClick={toggleConway}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl border border-cyan-700/60 bg-gray-900/80 px-6 py-3 text-cyan-100 shadow-lg backdrop-blur-sm transition hover:border-cyan-400 hover:bg-gray-800"
-            whileTap={{ scale: 0.98 }}
-            aria-pressed={conwayRunning}
-          >
-            {conwayRunning ? <Pause size={18} /> : <Play size={18} />}
-            {conwayRunning ? "Pause Conway" : "Play Conway"}
-          </MotionButton>
-        </div>
-        {conwayStarted && (
-          <span className="mt-4 text-sm text-gray-400">
-            Generation {conwayGeneration}
-          </span>
-        )}
-        </div>
-      </section>
-
-      {/* About Section */}
-      <section
-        id="about"
-        className="min-h-screen bg-gray-900 px-6 py-16 flex items-center"
-      >
-        <div className="mx-auto w-full max-w-3xl">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6 text-cyan-400">
-            About Me
-          </h2>
-          <div className="space-y-5 text-left text-sm leading-7 text-gray-300 sm:text-base sm:leading-8">
-            <p>
-              Hi, Ich bin Julius, 19 Jahre alt. Ich finde Computer interessant
-              und außerdem das Konzept von About Me seiten merkwürdig. Ich soll
-              hier in ein paar sätzen einfach meine gesamte Exsitenz
-              zusammenfassen? Ist das nicht etwas reduktionistisch?
-            </p>
-            <div>
-              <p>
-                Hier ist eine Liste an anderen Dingen außer Computern die ich
-                Interessant finde:
-              </p>
-              <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-cyan-400">
-                <li>Friedrich Nietzsche</li>
-                <li>Filme von Christopher Nolan</li>
-                <li>
-                  Die Tatsache das Algorithmen Pizza und Sushi unterscheiden
-                  können
-                </li>
-                <li>Katzen</li>
-                <li>Terror Managment Theorie und Psychoanalyse</li>
-                <li>Den Urknall</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-10">
-            <h3 className="text-xl md:text-2xl font-bold mb-4 text-cyan-400">
-              Open Todos for this Website
-            </h3>
-            <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-gray-300 sm:text-base marker:text-cyan-400">
-              <li>Add Dark/Light Mode Toggle</li>
-              <li>Englisch Deutsch Mode Toggle</li>
-              <li>Convert Images to .webp</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Projects Section */}
-      <section id="projects" className="min-h-screen px-6 py-16 scroll-mt-16">
-        <div className="mx-auto mb-10 flex max-w-6xl flex-col gap-3 text-center sm:flex-row sm:items-end sm:justify-between sm:text-left">
-          <div>
-            <h2 className="text-3xl md:text-4xl font-bold text-cyan-400">Projects</h2>
-            <p className="mt-2 text-gray-400">
-              Public GitHub repositories, loaded automatically.
-            </p>
-          </div>
-          <a
-            href="https://github.com/magicjulio?tab=repositories"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-700 bg-gray-900 px-4 py-2 text-sm hover:border-cyan-700 hover:text-cyan-300"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Github size={18} /> All repos
-          </a>
-        </div>
-
-        {projectsLoading && (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="min-h-64 rounded-2xl border border-gray-800 bg-gray-900 p-6 shadow-lg"
-              >
-                <div className="h-6 w-2/3 rounded bg-gray-800" />
-                <div className="mt-5 space-y-3">
-                  <div className="h-4 rounded bg-gray-800" />
-                  <div className="h-4 w-5/6 rounded bg-gray-800" />
-                  <div className="h-4 w-3/4 rounded bg-gray-800" />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {projectsError && (
-          <div className="mx-auto max-w-2xl rounded-2xl border border-gray-800 bg-gray-900 p-6 text-center">
-            <p className="text-gray-300">{projectsError}</p>
-            <a
-              href="https://github.com/magicjulio?tab=repositories"
-              className="mt-4 inline-flex items-center gap-2 text-cyan-400 hover:underline"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open GitHub repositories <ExternalLink size={16} />
-            </a>
-          </div>
-        )}
-
-        {!projectsLoading && !projectsError && (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
-          {projects.map((project) => (
-            <MotionDiv
-              key={project.id}
-              whileHover={{ y: -4 }}
-              className="flex min-h-64 flex-col rounded-2xl border border-gray-800 bg-gray-900 p-6 shadow-lg transition hover:border-cyan-700/40 hover:shadow-cyan-500/20"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <h3 className="text-xl font-semibold text-gray-100">{project.title}</h3>
-                {project.language && (
-                  <span className="shrink-0 rounded-full border border-cyan-700/40 bg-cyan-900/30 px-2 py-1 text-xs text-cyan-200">
-                    {project.language}
-                  </span>
-                )}
-              </div>
-              <p className="mt-3 flex-1 text-gray-400">
-                {project.description}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-gray-500">
-                <span className="inline-flex items-center gap-1">
-                  <Star size={15} /> {project.stars}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <GitFork size={15} /> {project.forks}
-                </span>
-                <span>Updated {formatDate(project.updatedAt)}</span>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-3">
+    <LifeLayer>
+      <Page className="pb-12 !pt-20 sm:!pt-28">
+        <PageHeader
+          title="Julius Grosserode"
+          intro={
+            lang === "de" ? (
+              <>
+                Ich studiere Informatik an der Leibniz Universität Hannover. Mein Hauptinteresse gilt der technischen KI-Sicherheit.
+                Ich bin Gründer und Leiter von{" "}
                 <a
-                  href={project.repoUrl}
-                  className="inline-flex items-center gap-2 text-cyan-400 hover:underline"
+                  href="https://ai-safety-hannover.de/"
                   target="_blank"
                   rel="noopener noreferrer"
+                  className={inlineLinkClass}
                 >
-                  View Code <ExternalLink size={16} />
-                </a>
-                {project.homepage && (
-                  <a
-                    href={project.homepage}
-                    className="inline-flex items-center gap-2 text-gray-300 hover:text-cyan-300"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Live <ExternalLink size={16} />
-                  </a>
-                )}
-              </div>
-            </MotionDiv>
-          ))}
-        </div>
-        )}
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact" className="min-h-[60vh] flex flex-col justify-center items-center bg-gray-900 px-6 py-16">
-        <h2 className="text-3xl md:text-4xl font-bold mb-6 text-cyan-400">Contact Me</h2>
-        <p className="text-gray-300 mb-4">Open to Work</p>
-        <a
-          href="mailto:julius@grossero.de"
-          className="px-6 py-3 bg-cyan-500 hover:bg-cyan-600 !text-white rounded-2xl shadow-lg transition"
+                  AI Safety Hannover
+                </a>{" "}
+                sowie des offiziellen CTF-Teams der LUH.
+              </>
+            ) : (
+              <>
+                I study computer science at Leibniz University Hannover. My main
+                interest is technical AI safety. I am the founder and leader of{" "}
+                <a
+                  href="https://ai-safety-hannover.de/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={inlineLinkClass}
+                >
+                  AI Safety Hannover
+                </a>{" "}
+                and the university's CTF team.
+              </>
+            )
+          }
         >
-          Send Email
-        </a>
-        <div className="flex space-x-6 mt-6">
-          <a href="https://github.com/magicjulio" target="_blank" rel="noopener noreferrer" className="hover:text-cyan-400">GitHub</a>
-          <a href="https://www.linkedin.com/in/julius-grosserode-20219b222/" target="_blank" rel="noopener noreferrer" className="hover:text-cyan-400">LinkedIn</a>
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <li>
+              <Link to="/cv" className={textLinkClass}>
+                {t(L("Read my CV", "Mein Lebenslauf"))}
+                <ArrowRight size={14} className="text-zinc-500 group-hover:text-cyan-300" />
+              </Link>
+            </li>
+            <li>
+              <a
+                href={GITHUB_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={textLinkClass}
+              >
+                GitHub
+                <ArrowUpRight size={14} className="text-zinc-500 group-hover:text-cyan-300" />
+              </a>
+            </li>
+            <li>
+              <a
+                href={LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={textLinkClass}
+              >
+                LinkedIn
+                <ArrowUpRight size={14} className="text-zinc-500 group-hover:text-cyan-300" />
+              </a>
+            </li>
+          </ul>
+        </PageHeader>
+
+        <div className="mt-20 space-y-20">
+          <Section id="about" label={t(L("About", "Über mich"))}>
+            <InterestCloud />
+          </Section>
+
+          <Section
+            id="projects"
+            label={t(L("Projects", "Projekte"))}
+            action={
+              <a
+                href={`${GITHUB_PROFILE_URL}?tab=repositories`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-zinc-400 transition hover:text-zinc-100"
+              >
+                {t(L("All repositories on GitHub", "Alle Repositories auf GitHub"))} <ArrowUpRight size={12} />
+              </a>
+            }
+          >
+            {projectsLoading && (
+              <ul aria-hidden="true" data-life-solid className="-mt-4 divide-y divide-zinc-900">
+                {[0, 1, 2, 3].map((item) => (
+                  <li key={item} className="py-4">
+                    <div className="h-3.5 w-40 rounded-sm bg-zinc-900 motion-safe:animate-pulse" />
+                    <div className="mt-2.5 h-3 w-full max-w-md rounded-sm bg-zinc-900 motion-safe:animate-pulse" />
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {projectsError && (
+              <p className="text-[15px] text-zinc-400">
+                {t(
+                  L(
+                    "The project list couldn't be loaded from GitHub.",
+                    "Die Projektliste konnte nicht von GitHub geladen werden."
+                  )
+                )}{" "}
+                <a
+                  href={`${GITHUB_PROFILE_URL}?tab=repositories`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={inlineLinkClass}
+                >
+                  {t(L("Browse them on GitHub", "Direkt auf GitHub ansehen"))}
+                </a>
+                .
+              </p>
+            )}
+
+            {!projectsLoading && !projectsError && (
+              <>
+                <ul data-life-solid className="-mt-4 divide-y divide-zinc-900">
+                  {visibleProjects.map((project) => (
+                    <ProjectRow key={project.id} project={project} />
+                  ))}
+                </ul>
+                {!showAllProjects && projects.length > INITIAL_PROJECT_COUNT && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllProjects(true)}
+                    className={`mt-4 ${controlQuiet}`}
+                  >
+                    {t(
+                      L(
+                        `Show all ${projects.length} repositories`,
+                        `Alle ${projects.length} Repositories anzeigen`
+                      )
+                    )}
+                  </button>
+                )}
+              </>
+            )}
+          </Section>
+
+          <Section id="contact" label={t(L("Contact", "Kontakt"))}>
+            <p className="text-[15px] text-zinc-400">
+              {t(L("I'm open to work.", "Ich bin offen für neue Jobs."))}
+            </p>
+            <a
+              href={`mailto:${EMAIL}`}
+              className="mt-2 inline-block font-serif text-3xl font-normal text-zinc-50 transition hover:text-cyan-300 sm:text-5xl"
+            >
+              {EMAIL}
+            </a>
+          </Section>
         </div>
-      </section>
-    </>
+
+        <footer className="mt-24 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-zinc-900 pt-6 font-mono text-xs text-zinc-600">
+          <span>Hannover, {new Date().getFullYear()}</span>
+          <LifeStatus />
+          <a
+            href="https://github.com/magicjulio/julius"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-normal text-zinc-500 transition hover:text-zinc-300"
+          >
+            {t(L("Source on GitHub", "Quellcode auf GitHub"))}
+          </a>
+        </footer>
+      </Page>
+    </LifeLayer>
   );
 }
