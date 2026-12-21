@@ -43,6 +43,12 @@ const competitions = [
 
 const courses = [
 	{
+		title: "AGI Strategy",
+		meta: L("BlueDot Impact · Dec 2026", "BlueDot Impact · Dez 2026"),
+		img: asset("/certs/bluedot-agi-strategy.webp"),
+		url: "https://bluedot.org/certification?id=recenTnrjRo81UKR3",
+	},
+	{
 		title: "AI Control Fundamentals",
 		meta: L("Lens Academy · Oct 2026", "Lens Academy · Okt 2026"),
 		img: asset("/certs/lens-ai-control.webp"),
