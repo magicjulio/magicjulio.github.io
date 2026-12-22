@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip 7 Teamrechner</title>
+<link rel="icon" href="data:,"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Flip 7">
+<meta name="description" content="Punktezähler für das Kartenspiel Flip 7 mit Teams. Man tippt pro Person die Karten an, die App rechnet x2, Bonuskarten und den Flip-7-Bonus aus und addiert die Teampunkte Runde für Runde bis zum Ziel. Gelbe Handy-Oberfläche mit farbigen Teamfeldern. Auch: Score-Tracker, Punkteblock, Teamwertung.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf33,#1d1535);--ink:light-dark(#1d1535,#fff3cc);--card:light-dark(#fffaf0,#2e2450);--line:light-dark(#1d153530,#fff3cc35);--act:light-dark(#1d1535,#ffcf33);--actink:light-dark(#fff,#1d1535);--bad:light-dark(#b3200f,#ff9384)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:760px;margin:auto;padding:16px}
+h1,h2,h3,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:32px}h2{font-size:24px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:6px 14px}
+button{cursor:pointer;font-weight:800;touch-action:manipulation}
+.main{background:var(--act);color:var(--actink);border-color:transparent;min-height:54px;width:100%;font-size:18px}
+.main:disabled{opacity:.55;cursor:default}
+.plain{background:none}.bad{color:var(--bad)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="row"><h1 class="grow">Flip 7 Teamrechner</h1><button id="toSetup">Teams</button></header>
+
+<style>
+#score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.team{color:#fff;padding:18px 16px 16px}
+.team h2{font-size:20px;overflow-wrap:anywhere}
+.team .big{font-size:68px;margin:6px 0 2px}
+.team p{margin:0;font-size:15px}
+.bar{height:10px;border-radius:9px;background:#0004;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#ffcf33;border-radius:9px;transition:width .4s}
+#win{background:var(--act);color:var(--actink);padding:18px 16px;text-align:center}
+#win button{margin-top:12px;color:var(--ink)}
+.grp{margin:14px 0}.grp h3{font-size:18px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.dot{width:14px;height:20px;border-radius:4px;flex:none}
+.pl{display:flex;gap:8px;margin-bottom:8px}
+.pl .open{flex:1;display:flex;align-items:center;gap:10px;text-align:left;min-height:58px}
+.pl small{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.pl .pts{font:400 28px/1 "Lilita One",Impact,sans-serif;margin-left:auto}
+.pl .bust[aria-pressed=true]{background:#b3200f;color:#fff}
+.hist{display:grid;gap:8px;margin-top:10px}
+.hist button{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;text-align:left}
+.hist b{flex:1 0 80px}.hist span{display:flex;gap:6px;align-items:center}
+</style>
+<div id="play">
+<section id="win" aria-live="polite" hidden></section>
+<section id="score" aria-label="Punktestand"></section>
+<main>
+<div class="row"><h2 id="rt" class="grow"></h2><button id="del" class="bad" hidden>Löschen</button></div>
+<div id="players"></div>
+<button id="done" class="main"></button>
+<section id="histbox" style="margin-top:32px"><h2>Bisherige Runden</h2><div>Zum Korrigieren antippen.</div><div id="hist" class="hist"></div></section>
+<button id="fresh" class="plain" style="width:100%;margin-top:24px">Neues Spiel mit denselben Teams</button>
+</main></div>
+
+<style>
+.box{background:var(--card);border-radius:18px;overflow:hidden;margin-bottom:16px}
+.box .top{padding:10px;color:#fff}.box .top input{background:#0003;border-color:#fff6;color:#fff;font-weight:800}
+.box .in{padding:10px;display:grid;gap:8px}
+.box input{flex:1;width:100%}.box select{width:104px;flex:none;padding-inline:8px}
+.x{flex:none;width:44px;padding:0;font-size:20px}
+.set{display:grid;gap:12px;margin:20px 0}.set label{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.set input{width:110px}.set p{margin:0;font-size:15px}
+</style>
+<main id="setup" hidden>
+<h2 style="margin-bottom:12px">Wer spielt mit wem?</h2>
+<div id="teams"></div>
+<div class="row" style="flex-wrap:wrap"><button id="addT">Team hinzufügen</button><button id="mix">Teams auslosen</button></div>
+<div class="set">
+<label for="mode">Teamwertung<select id="mode"><option value="sum">Summe aller</option><option value="avg">Durchschnitt</option></select></label>
+<label for="goal">Punkte zum Sieg<input id="goal" type="number" inputmode="numeric" min="1"></label>
+<p id="hint"></p></div>
+<button id="go" class="main">Zum Spiel</button>
+</main>
+
+<style>
+dialog{border:0;padding:16px 16px max(16px,env(safe-area-inset-bottom));width:100%;max-width:560px;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);max-height:96dvh;overflow:auto}
+dialog::backdrop{background:#0009}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+#sp{font-size:52px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.mods{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cards button{padding:0;font:400 26px/1 "Lilita One",Impact,sans-serif;min-height:58px;border-radius:10px}
+.mods button{font-size:20px;min-height:48px}
+.cards button[aria-pressed=true]{background:#c8321f;color:#fff;border-color:#fff;transform:translateY(-3px);box-shadow:0 4px 0 #0005}
+#mods button[aria-pressed=true]{background:#1f4fd1}
+#sb[aria-pressed=true]{background:#b3200f;color:#fff}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:480px;margin:auto;background:var(--act);color:var(--actink);border-radius:14px;padding:8px 8px 8px 16px;z-index:5}
+#toast button{color:var(--ink)}
+</style>
+<dialog id="sheet" aria-labelledby="sn">
+<div class="row"><div class="grow"><h2 id="sn" style="overflow-wrap:anywhere"></h2><div id="si" aria-live="polite"></div></div><div id="sp" class="big"></div></div>
+<div id="nums" class="cards" role="group" aria-label="Zahlenkarten"></div>
+<div id="mods" class="cards mods" role="group" aria-label="Bonuskarten"></div>
+<div class="row" style="margin-bottom:12px"><button id="sb" class="grow">Verzockt</button><label for="man">oder Punkte</label><input id="man" type="number" inputmode="numeric" min="0" style="width:90px"></div>
+<div class="row"><button id="sc">Leeren</button><button id="sx">Schließen</button><button id="sn2" class="main grow" style="width:auto"></button></div>
+</dialog>
+<div id="toast" class="row" role="status" hidden><span class="grow"></span><button id="undo">Rückgängig</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='flip7-team-v1',COL=['#c8321f','#1f4fd1','#7a2bbf','#0b6e77','#a81e62','#4a4a55'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>(Math.round(n*10)/10).toLocaleString('de-DE');
+const MODS=[2,4,6,8,10];
+let S,view,pid,prev,timer;
+// S.rounds: die letzte Runde ist immer die offene, alle davor sind gewertet
+const init=()=>({teams:[{id:1,name:'Team 1',c:0},{id:2,name:'Team 2',c:1}],players:[1,2,1,2].map((t,i)=>({id:i+3,name:'Spieler '+(i+1),t})),next:7,mode:'sum',goal:400,rounds:[{}],setup:true});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const copy=o=>JSON.parse(JSON.stringify(o));
+const isSet=e=>!!e&&(e.bust||e.man!=null||e.n.length>0||e.m.length>0||e.x2);
+function points(e){
+  if(!isSet(e)||e.bust)return 0;
+  if(e.man!=null)return e.man;
+  return e.n.reduce((a,b)=>a+b,0)*(e.x2?2:1)+e.m.reduce((a,b)=>a+b,0)+(e.n.length===7?15:0);
+}
+const mem=t=>S.players.filter(p=>p.t===t.id);
+const teamPts=(t,r)=>{const m=mem(t),s=m.reduce((a,p)=>a+points(r[p.id]),0);return S.mode==='avg'&&m.length?s/m.length:s};
+const total=t=>S.rounds.slice(0,-1).reduce((a,r)=>a+teamPts(t,r),0);
+const col=t=>COL[t.c%COL.length];
+const order=()=>S.teams.flatMap(mem);
+const missing=()=>order().filter(p=>!isSet(S.rounds[view][p.id]));
+function describe(e){
+  if(!isSet(e))return 'Karten eingeben';
+  if(e.bust)return 'Verzockt';
+  if(e.man!=null)return 'Direkt eingetragen';
+  return [...[...e.n].sort((a,b)=>a-b),...(e.x2?['x2']:[]),...e.m.map(m=>'+'+m),...(e.n.length===7?['Flip 7!']:[])].join(' · ');
+}
+function toast(msg,old){prev=old;$('toast').firstElementChild.textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)}
+
+function draw(){
+  save();
+  $('play').hidden=S.setup;$('setup').hidden=!S.setup;$('toSetup').hidden=S.setup;
+  S.setup?drawSetup():drawPlay();
+}
+function drawPlay(){
+  const last=S.rounds.length-1,edit=view<last,r=S.rounds[view],tot=S.teams.map(total),max=Math.max(...tot);
+  $('score').innerHTML=S.teams.map((t,i)=>{const now=teamPts(t,S.rounds[last]),rest=S.goal-tot[i];
+    return `<div class="team" style="background:${col(t)}"><h2>${esc(t.name)}</h2><div class="big">${fmt(tot[i])}</div><p>${now?'+'+fmt(now)+' in dieser Runde':rest>0?'noch '+fmt(rest)+' bis '+S.goal:'Ziel erreicht'}</p><div class="bar"><i style="width:${Math.min(100,tot[i]/S.goal*100)}%"></i></div></div>`}).join('');
+  const lead=S.teams.filter((t,i)=>Math.abs(tot[i]-max)<1e-6),over=max>=S.goal-1e-6;
+  $('win').hidden=!over;
+  if(over)$('win').innerHTML=lead.length===1?`<h2>${esc(lead[0].name)} gewinnt mit ${fmt(max)} Punkten!</h2><button data-fresh>Revanche starten</button>`:`<h2>Gleichstand bei ${fmt(max)}!</h2><div>Spielt noch eine Runde.</div>`;
+  $('rt').textContent='Runde '+(view+1)+(edit?' korrigieren':'');
+  $('del').hidden=!edit;
+  $('players').innerHTML=S.teams.filter(t=>mem(t).length).map(t=>`<div class="grp"><h3><i class="dot" style="background:${col(t)}"></i>${esc(t.name)}</h3>${mem(t).map(p=>{const e=r[p.id],all=S.rounds.slice(0,-1).reduce((a,x)=>a+points(x[p.id]),0);
+    return `<div class="pl"><button class="open" data-p="${p.id}"><span>${esc(p.name)}<small>${describe(e)}${all?' (gesamt '+all+')':''}</small></span><span class="pts">${isSet(e)?points(e):'–'}</span></button><button class="bust" data-b="${p.id}" aria-pressed="${!!e?.bust}" aria-label="${esc(p.name)} verzockt">Verzockt</button></div>`}).join('')}</div>`).join('');
+  const m=missing().length;
+  $('done').disabled=!edit&&(m>0||!S.players.length);
+  $('done').textContent=edit?'Korrektur fertig':m?`Noch ${m} ${m===1?'Person':'Personen'} offen`:'Runde werten';
+  $('histbox').hidden=!last;
+  $('hist').innerHTML=S.rounds.slice(0,-1).map((x,i)=>`<button data-r="${i}"><b>Runde ${i+1}</b>${S.teams.map(t=>`<span><i class="dot" style="background:${col(t)}"></i>${fmt(teamPts(t,x))}</span>`).join('')}</button>`).reverse().join('');
+  $('fresh').hidden=!last;
+}
+function drawSetup(){
+  $('teams').innerHTML=S.teams.map(t=>`<div class="box"><div class="top row" style="background:${col(t)}"><input id="t${t.id}" data-tn="${t.id}" value="${esc(t.name)}" aria-label="Teamname" maxlength="24">${S.teams.length>2?`<button class="x" style="color:var(--ink)" data-tx="${t.id}" aria-label="${esc(t.name)} entfernen">×</button>`:''}</div><div class="in">${mem(t).map(p=>`<div class="row"><input id="p${p.id}" data-pn="${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="24"><select id="m${p.id}" data-pm="${p.id}" aria-label="Team von ${esc(p.name)}">${S.teams.map(u=>`<option value="${u.id}"${u.id===t.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select><button class="x" data-px="${p.id}" aria-label="${esc(p.name)} entfernen">×</button></div>`).join('')}<button data-pa="${t.id}">Person hinzufügen</button></div></div>`).join('');
+  $('addT').hidden=S.teams.length>=6;$('mix').hidden=S.rounds.length>1;
+  $('mode').value=S.mode;$('goal').value=S.goal;hint();
+}
+function hint(){
+  const n=S.teams.map(t=>mem(t).length),big=Math.max(...n),un=new Set(n).size>1;
+  $('hint').textContent=S.mode==='avg'?'Durchschnitt pro Person: fair bei ungleich großen Teams. Üblich sind 200 Punkte.':(un?'Die Teams sind ungleich groß, da ist der Durchschnitt fairer. ':'')+`200 pro Person wären hier ${200*Math.max(1,big)} Punkte.`;
+  $('go').disabled=n.some(x=>!x);$('go').textContent=n.some(x=>!x)?'Jedes Team braucht jemanden':'Zum Spiel';
+}
+
+/* Kartenauswahl */
+$('nums').innerHTML=[...Array(13).keys()].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+$('mods').innerHTML=MODS.map(m=>`<button data-m="${m}">+${m}</button>`).join('')+'<button data-x>x2</button>';
+const blank=()=>({n:[],m:[],x2:false,bust:false,man:null});
+const ent=()=>S.rounds[view][pid]??=blank();
+const nextP=()=>{const o=order(),i=o.findIndex(p=>p.id===pid);return [...o.slice(i+1),...o.slice(0,i)].find(p=>!isSet(S.rounds[view][p.id]))};
+function sheet(typing){
+  const e=ent(),p=S.players.find(p=>p.id===pid),nx=nextP();
+  $('sn').textContent=p.name;$('sp').textContent=isSet(e)?points(e):'–';
+  $('si').textContent=e.bust?'Verzockt, keine Punkte':e.man!=null?'Direkt eingetragen':e.n.length===7?'Flip 7! 15 Bonuspunkte':e.n.length+' von 7 Zahlen';
+  $('nums').querySelectorAll('button').forEach(b=>{const on=e.n.includes(+b.dataset.n);b.ariaPressed=on;b.disabled=!on&&e.n.length>=7;b.style.opacity=b.disabled?.4:1});
+  $('mods').querySelectorAll('button').forEach(b=>b.ariaPressed='x' in b.dataset?e.x2:e.m.includes(+b.dataset.m));
+  $('sb').ariaPressed=e.bust;if(!typing)$('man').value=e.man??'';
+  $('sn2').textContent=nx?'Weiter: '+nx.name:'Fertig';
+  draw();
+}
+const flip=(a,v)=>{const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)};
+function pick(f){const e=ent();e.bust=false;e.man=null;f(e);sheet()}
+$('nums').onclick=ev=>{const b=ev.target.closest('button');if(b)pick(e=>flip(e.n,+b.dataset.n))};
+$('mods').onclick=ev=>{const b=ev.target.closest('button');if(b)pick(e=>'x' in b.dataset?e.x2=!e.x2:flip(e.m,+b.dataset.m))};
+$('sb').onclick=()=>{const e=ent();e.bust=!e.bust;e.man=null;sheet()};
+$('sc').onclick=()=>{S.rounds[view][pid]=blank();sheet()};
+$('sx').onclick=()=>$('sheet').close();
+$('sheet').onclick=ev=>{if(ev.target===$('sheet')){const b=$('sheet').getBoundingClientRect();if(ev.clientY<b.top||ev.clientX<b.left||ev.clientX>b.right||ev.clientY>b.bottom)$('sheet').close()}};
+$('man').oninput=()=>{const v=$('man').value,e=blank();e.man=v===''?null:Math.max(0,Math.round(+v)||0);S.rounds[view][pid]=e;sheet(true)};
+$('sn2').onclick=()=>{const n=nextP();if(n){pid=n.id;sheet()}else $('sheet').close()};
+
+/* Spiel */
+$('players').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.p){pid=+b.dataset.p;sheet();$('sheet').showModal()}
+  else{pid=+b.dataset.b;const e=ent();e.bust=!e.bust;draw()}};
+$('done').onclick=()=>{if(view===S.rounds.length-1){const old=copy(S);S.rounds.push({});toast('Runde gewertet',old)}view=S.rounds.length-1;draw();scrollTo(0,0)};
+$('hist').onclick=ev=>{const b=ev.target.closest('button');if(b){view=+b.dataset.r;draw();$('rt').scrollIntoView({block:'start'})}};
+$('del').onclick=()=>{const old=copy(S);S.rounds.splice(view,1);view=S.rounds.length-1;draw();toast('Runde gelöscht',old)};
+const fresh=()=>{const old=copy(S);S.rounds=[{}];view=0;draw();toast('Neues Spiel gestartet',old);scrollTo(0,0)};
+$('fresh').onclick=fresh;$('win').onclick=ev=>{if(ev.target.closest('[data-fresh]'))fresh()};
+$('undo').onclick=()=>{if(prev){S=prev;prev=null;view=S.rounds.length-1;draw()}$('toast').hidden=true};
+
+/* Teams */
+$('toSetup').onclick=()=>{S.setup=true;draw();scrollTo(0,0)};
+$('go').onclick=()=>{S.setup=false;view=S.rounds.length-1;draw();scrollTo(0,0)};
+$('teams').oninput=ev=>{const d=ev.target.dataset;
+  if(d.tn)S.teams.find(t=>t.id==d.tn).name=ev.target.value;
+  if(d.pn)S.players.find(p=>p.id==d.pn).name=ev.target.value;
+  save()};
+$('teams').addEventListener('focusin',ev=>{if(ev.target.matches('input')&&/^(Spieler|Team) \d+$/.test(ev.target.value))ev.target.select()});
+$('teams').onchange=ev=>{const d=ev.target.dataset;
+  if(d.pm){S.players.find(p=>p.id==d.pm).t=+ev.target.value;draw()}
+  else if(d.tn){const t=S.teams.find(t=>t.id==d.tn);if(!t.name.trim())ev.target.value=t.name='Team '+(S.teams.indexOf(t)+1);document.querySelectorAll(`#teams option[value="${t.id}"]`).forEach(o=>o.textContent=t.name);save()}
+  else if(d.pn){const p=S.players.find(p=>p.id==d.pn);if(!p.name.trim())ev.target.value=p.name='Spieler '+(S.players.indexOf(p)+1);save()}};
+$('teams').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,old=copy(S);
+  if(d.pa){const id=S.next++;S.players.push({id,name:'Spieler '+(S.players.length+1),t:+d.pa});draw();$('p'+id).focus()}
+  if(d.px){S.players=S.players.filter(p=>p.id!=d.px);draw();toast('Person entfernt',old)}
+  if(d.tx){S.teams=S.teams.filter(t=>t.id!=d.tx);S.players=S.players.filter(p=>p.t!=d.tx);draw();toast('Team entfernt',old)}};
+$('addT').onclick=()=>{const id=S.next++,c=COL.findIndex((_,i)=>!S.teams.some(t=>t.c===i));S.teams.push({id,name:'Team '+(S.teams.length+1),c});S.players.push({id:S.next++,name:'Spieler '+(S.players.length+1),t:id});draw()};
+$('mix').onclick=()=>{const old=copy(S),a=S.players;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}a.forEach((p,i)=>p.t=S.teams[i%S.teams.length].id);draw();toast('Teams ausgelost',old)};
+$('mode').onchange=()=>{S.mode=$('mode').value;S.goal=S.mode==='avg'?200:200*Math.max(1,...S.teams.map(t=>mem(t).length));draw()};
+$('goal').oninput=()=>{const g=Math.round(+$('goal').value);if(g>0){S.goal=g;save()}};
+$('goal').onchange=()=>$('goal').value=S.goal;
+
+const hot=window.claude?.hot;
+function start(d){
+  let s=d?.teams?d:null;
+  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  S=s?.teams?s:init();view=S.rounds.length-1;draw();
+}
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body></html>
