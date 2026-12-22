@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flip 7 Teamrechner</title>
+<title>Flip 7 Rechner</title>
 <link rel="icon" href="data:,"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Flip 7">
-<meta name="description" content="Punktezähler für das Kartenspiel Flip 7 mit Teams. Man tippt pro Person die Karten an, die App rechnet x2, Bonuskarten und den Flip-7-Bonus aus und addiert die Teampunkte Runde für Runde bis zum Ziel. Gelbe Handy-Oberfläche mit farbigen Teamfeldern. Auch: Score-Tracker, Punkteblock, Teamwertung.">
+<meta name="description" content="Punktezähler für das Kartenspiel Flip 7, einzeln oder in Teams. Man tippt pro Person die Karten an, die App rechnet x2, Bonuskarten und den Flip-7-Bonus aus und addiert die Punkte Runde für Runde bis zum Ziel. Gelbe Handy-Oberfläche mit farbigen Teamfeldern. Auch: Score-Tracker, Punkteblock, Teamwertung.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffcf33,#1d1535);--ink:light-dark(#1d1535,#fff3cc);--card:light-dark(#fffaf0,#2e2450);--line:light-dark(#1d153530,#fff3cc35);--act:light-dark(#1d1535,#ffcf33);--actink:light-dark(#fff,#1d1535);--bad:light-dark(#b3200f,#ff9384)}
@@ -23,7 +23,7 @@ button{cursor:pointer;font-weight:800;touch-action:manipulation}
 .row{display:flex;gap:8px;align-items:center}.grow{flex:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<header class="row"><h1 class="grow">Flip 7 Teamrechner</h1><button id="toSetup">Teams</button></header>
+<header class="row"><h1 class="grow">Flip 7 Rechner</h1><button id="toSetup">Spieler</button></header>
 
 <style>
 #score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
@@ -31,6 +31,7 @@ button{cursor:pointer;font-weight:800;touch-action:manipulation}
 .team h2{font-size:20px;overflow-wrap:anywhere}
 .team .big{font-size:68px;margin:6px 0 2px}
 .team p{margin:0;font-size:15px}
+.solo{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))!important}.solo .team{padding:12px}.solo h2{font-size:17px}.solo .big{font-size:44px}.solo p{font-size:14px}
 .bar{height:10px;border-radius:9px;background:#0004;margin-top:10px;overflow:hidden}
 .bar i{display:block;height:100%;background:#ffcf33;border-radius:9px;transition:width .4s}
 #win{background:var(--act);color:var(--actink);padding:18px 16px;text-align:center}
@@ -54,7 +55,7 @@ button{cursor:pointer;font-weight:800;touch-action:manipulation}
 <div id="players"></div>
 <button id="done" class="main"></button>
 <section id="histbox" style="margin-top:32px"><h2>Bisherige Runden</h2><div>Zum Korrigieren antippen.</div><div id="hist" class="hist"></div></section>
-<button id="fresh" class="plain" style="width:100%;margin-top:24px">Neues Spiel mit denselben Teams</button>
+<button id="fresh" class="plain" style="width:100%;margin-top:24px">Neues Spiel in derselben Besetzung</button>
 </main></div>
 
 <style>
@@ -62,16 +63,18 @@ button{cursor:pointer;font-weight:800;touch-action:manipulation}
 .box .top{padding:10px;color:#fff}.box .top input{background:#0003;border-color:#fff6;color:#fff;font-weight:800}
 .box .in{padding:10px;display:grid;gap:8px}
 .box input{flex:1;width:100%}.box select{width:104px;flex:none;padding-inline:8px}
+.seg{margin-bottom:16px}.seg button[aria-pressed=true]{background:var(--act);color:var(--actink)}
 .x{flex:none;width:44px;padding:0;font-size:20px}
 .set{display:grid;gap:12px;margin:20px 0}.set label{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .set input{width:110px}.set p{margin:0;font-size:15px}
 </style>
 <main id="setup" hidden>
-<h2 style="margin-bottom:12px">Wer spielt mit wem?</h2>
+<h2 style="margin-bottom:12px">Wer spielt mit?</h2>
+<div class="row seg" role="group" aria-label="Spielart"><button id="solo" class="grow">Einzeln</button><button id="team" class="grow">In Teams</button></div>
 <div id="teams"></div>
 <div class="row" style="flex-wrap:wrap"><button id="addT">Team hinzufügen</button><button id="mix">Teams auslosen</button></div>
 <div class="set">
-<label for="mode">Teamwertung<select id="mode"><option value="sum">Summe aller</option><option value="avg">Durchschnitt</option></select></label>
+<label for="mode" id="modeL">Teamwertung<select id="mode"><option value="sum">Summe aller</option><option value="avg">Durchschnitt</option></select></label>
 <label for="goal">Punkte zum Sieg<input id="goal" type="number" inputmode="numeric" min="1"></label>
 <p id="hint"></p></div>
 <button id="go" class="main">Zum Spiel</button>
@@ -103,13 +106,13 @@ dialog::backdrop{background:#0009}
 
 <script>
 {
-const $=i=>document.getElementById(i),KEY='flip7-team-v1',COL=['#c8321f','#1f4fd1','#7a2bbf','#0b6e77','#a81e62','#4a4a55'];
+const $=i=>document.getElementById(i),KEY='flip7-team-v1',COL=['#c8321f','#1f4fd1','#7a2bbf','#0b6e77','#a81e62','#4a4a55','#8a4b00','#2b6b1f','#5a2333','#234a6b'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=n=>(Math.round(n*10)/10).toLocaleString('de-DE');
 const MODS=[2,4,6,8,10];
 let S,view,pid,prev,timer;
 // S.rounds: die letzte Runde ist immer die offene, alle davor sind gewertet
-const init=()=>({teams:[{id:1,name:'Team 1',c:0},{id:2,name:'Team 2',c:1}],players:[1,2,1,2].map((t,i)=>({id:i+3,name:'Spieler '+(i+1),t})),next:7,mode:'sum',goal:400,rounds:[{}],setup:true});
+const init=()=>({teams:[{id:1,name:'Team 1',c:0},{id:2,name:'Team 2',c:1}],players:[1,2,1,2].map((t,i)=>({id:i+3,name:'Spieler '+(i+1),t})),next:7,solo:true,mode:'sum',goal:200,rounds:[{}],setup:true});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const copy=o=>JSON.parse(JSON.stringify(o));
 const isSet=e=>!!e&&(e.bust||e.man!=null||e.n.length>0||e.m.length>0||e.x2);
@@ -118,11 +121,14 @@ function points(e){
   if(e.man!=null)return e.man;
   return e.n.reduce((a,b)=>a+b,0)*(e.x2?2:1)+e.m.reduce((a,b)=>a+b,0)+(e.n.length===7?15:0);
 }
-const mem=t=>S.players.filter(p=>p.t===t.id);
+// Im Einzelspiel ist jede Person ihr eigenes Team
+const units=()=>S.solo?S.players.map((p,i)=>({id:p.id,name:p.name,c:i,p})):S.teams;
+const mem=t=>t.p?[t.p]:S.players.filter(p=>p.t===t.id);
+const stdGoal=()=>S.solo||S.mode==='avg'?200:200*Math.max(1,...S.teams.map(t=>mem(t).length));
 const teamPts=(t,r)=>{const m=mem(t),s=m.reduce((a,p)=>a+points(r[p.id]),0);return S.mode==='avg'&&m.length?s/m.length:s};
 const total=t=>S.rounds.slice(0,-1).reduce((a,r)=>a+teamPts(t,r),0);
 const col=t=>COL[t.c%COL.length];
-const order=()=>S.teams.flatMap(mem);
+const order=()=>units().flatMap(mem);
 const missing=()=>order().filter(p=>!isSet(S.rounds[view][p.id]));
 function describe(e){
   if(!isSet(e))return 'Karten eingeben';
@@ -138,24 +144,31 @@ function draw(){
   S.setup?drawSetup():drawPlay();
 }
 function drawPlay(){
-  const last=S.rounds.length-1,edit=view<last,r=S.rounds[view],tot=S.teams.map(total),max=Math.max(...tot);
-  $('score').innerHTML=S.teams.map((t,i)=>{const now=teamPts(t,S.rounds[last]),rest=S.goal-tot[i];
-    return `<div class="team" style="background:${col(t)}"><h2>${esc(t.name)}</h2><div class="big">${fmt(tot[i])}</div><p>${now?'+'+fmt(now)+' in dieser Runde':rest>0?'noch '+fmt(rest)+' bis '+S.goal:'Ziel erreicht'}</p><div class="bar"><i style="width:${Math.min(100,tot[i]/S.goal*100)}%"></i></div></div>`}).join('');
-  const lead=S.teams.filter((t,i)=>Math.abs(tot[i]-max)<1e-6),over=max>=S.goal-1e-6;
+  const U=units(),last=S.rounds.length-1,edit=view<last,r=S.rounds[view],tot=U.map(total),max=Math.max(0,...tot);
+  $('score').className=S.solo?'solo':'';
+  $('score').innerHTML=U.map((t,i)=>{const now=teamPts(t,S.rounds[last]),rest=S.goal-tot[i];
+    return `<div class="team" style="background:${col(t)}"><h2>${esc(t.name)}</h2><div class="big">${fmt(tot[i])}</div><p>${now?'+'+fmt(now)+(S.solo?' jetzt':' in dieser Runde'):rest>0?'noch '+fmt(rest)+(S.solo?'':' bis '+S.goal):'Ziel erreicht'}</p><div class="bar"><i style="width:${Math.min(100,tot[i]/S.goal*100)}%"></i></div></div>`}).join('');
+  const lead=U.filter((t,i)=>Math.abs(tot[i]-max)<1e-6),over=max>=S.goal-1e-6;
   $('win').hidden=!over;
   if(over)$('win').innerHTML=lead.length===1?`<h2>${esc(lead[0].name)} gewinnt mit ${fmt(max)} Punkten!</h2><button data-fresh>Revanche starten</button>`:`<h2>Gleichstand bei ${fmt(max)}!</h2><div>Spielt noch eine Runde.</div>`;
   $('rt').textContent='Runde '+(view+1)+(edit?' korrigieren':'');
   $('del').hidden=!edit;
-  $('players').innerHTML=S.teams.filter(t=>mem(t).length).map(t=>`<div class="grp"><h3><i class="dot" style="background:${col(t)}"></i>${esc(t.name)}</h3>${mem(t).map(p=>{const e=r[p.id],all=S.rounds.slice(0,-1).reduce((a,x)=>a+points(x[p.id]),0);
-    return `<div class="pl"><button class="open" data-p="${p.id}"><span>${esc(p.name)}<small>${describe(e)}${all?' (gesamt '+all+')':''}</small></span><span class="pts">${isSet(e)?points(e):'–'}</span></button><button class="bust" data-b="${p.id}" aria-pressed="${!!e?.bust}" aria-label="${esc(p.name)} verzockt">Verzockt</button></div>`}).join('')}</div>`).join('');
+  $('players').innerHTML=U.filter(t=>mem(t).length).map(t=>`<div class="grp"${S.solo?' style="margin:0"':''}><h3${S.solo?' hidden':''}><i class="dot" style="background:${col(t)}"></i>${esc(t.name)}</h3>${mem(t).map(p=>{const e=r[p.id],all=S.rounds.slice(0,-1).reduce((a,x)=>a+points(x[p.id]),0);
+    return `<div class="pl"><button class="open" data-p="${p.id}">${S.solo?`<i class="dot" style="background:${col(t)}"></i>`:''}<span>${esc(p.name)}<small>${describe(e)}${all?' (gesamt '+all+')':''}</small></span><span class="pts">${isSet(e)?points(e):'–'}</span></button><button class="bust" data-b="${p.id}" aria-pressed="${!!e?.bust}" aria-label="${esc(p.name)} verzockt">Verzockt</button></div>`}).join('')}</div>`).join('');
   const m=missing().length;
   $('done').disabled=!edit&&(m>0||!S.players.length);
   $('done').textContent=edit?'Korrektur fertig':m?`Noch ${m} ${m===1?'Person':'Personen'} offen`:'Runde werten';
   $('histbox').hidden=!last;
-  $('hist').innerHTML=S.rounds.slice(0,-1).map((x,i)=>`<button data-r="${i}"><b>Runde ${i+1}</b>${S.teams.map(t=>`<span><i class="dot" style="background:${col(t)}"></i>${fmt(teamPts(t,x))}</span>`).join('')}</button>`).reverse().join('');
+  $('hist').innerHTML=S.rounds.slice(0,-1).map((x,i)=>`<button data-r="${i}"><b>Runde ${i+1}</b>${U.map(t=>`<span><i class="dot" style="background:${col(t)}"></i>${S.solo?esc(t.name)+' ':''}${fmt(teamPts(t,x))}</span>`).join('')}</button>`).reverse().join('');
   $('fresh').hidden=!last;
 }
 function drawSetup(){
+  $('solo').ariaPressed=!!S.solo;$('team').ariaPressed=!S.solo;$('modeL').hidden=$('hint').hidden=S.solo;
+  if(S.solo){
+    $('teams').innerHTML=`<div class="box"><div class="in">${S.players.map((p,i)=>`<div class="row"><i class="dot" style="background:${COL[i%COL.length]}"></i><input id="p${p.id}" data-pn="${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="24"><button class="x" data-px="${p.id}" aria-label="${esc(p.name)} entfernen">×</button></div>`).join('')}<button data-pa="0">Person hinzufügen</button></div></div>`;
+    $('addT').hidden=$('mix').hidden=true;$('goal').value=S.goal;
+    $('go').disabled=S.players.length<2;$('go').textContent=S.players.length<2?'Mindestens zwei Personen':'Zum Spiel';return;
+  }
   $('teams').innerHTML=S.teams.map(t=>`<div class="box"><div class="top row" style="background:${col(t)}"><input id="t${t.id}" data-tn="${t.id}" value="${esc(t.name)}" aria-label="Teamname" maxlength="24">${S.teams.length>2?`<button class="x" style="color:var(--ink)" data-tx="${t.id}" aria-label="${esc(t.name)} entfernen">×</button>`:''}</div><div class="in">${mem(t).map(p=>`<div class="row"><input id="p${p.id}" data-pn="${p.id}" value="${esc(p.name)}" aria-label="Name" maxlength="24"><select id="m${p.id}" data-pm="${p.id}" aria-label="Team von ${esc(p.name)}">${S.teams.map(u=>`<option value="${u.id}"${u.id===t.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select><button class="x" data-px="${p.id}" aria-label="${esc(p.name)} entfernen">×</button></div>`).join('')}<button data-pa="${t.id}">Person hinzufügen</button></div></div>`).join('');
   $('addT').hidden=S.teams.length>=6;$('mix').hidden=S.rounds.length>1;
   $('mode').value=S.mode;$('goal').value=S.goal;hint();
@@ -217,12 +230,13 @@ $('teams').onchange=ev=>{const d=ev.target.dataset;
   else if(d.tn){const t=S.teams.find(t=>t.id==d.tn);if(!t.name.trim())ev.target.value=t.name='Team '+(S.teams.indexOf(t)+1);document.querySelectorAll(`#teams option[value="${t.id}"]`).forEach(o=>o.textContent=t.name);save()}
   else if(d.pn){const p=S.players.find(p=>p.id==d.pn);if(!p.name.trim())ev.target.value=p.name='Spieler '+(S.players.indexOf(p)+1);save()}};
 $('teams').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,old=copy(S);
-  if(d.pa){const id=S.next++;S.players.push({id,name:'Spieler '+(S.players.length+1),t:+d.pa});draw();$('p'+id).focus()}
+  if(d.pa){const id=S.next++;S.players.push({id,name:'Spieler '+(S.players.length+1),t:+d.pa||[...S.teams].sort((a,b)=>mem(a).length-mem(b).length)[0].id});draw();$('p'+id).focus()}
   if(d.px){S.players=S.players.filter(p=>p.id!=d.px);draw();toast('Person entfernt',old)}
   if(d.tx){S.teams=S.teams.filter(t=>t.id!=d.tx);S.players=S.players.filter(p=>p.t!=d.tx);draw();toast('Team entfernt',old)}};
 $('addT').onclick=()=>{const id=S.next++,c=COL.findIndex((_,i)=>!S.teams.some(t=>t.c===i));S.teams.push({id,name:'Team '+(S.teams.length+1),c});S.players.push({id:S.next++,name:'Spieler '+(S.players.length+1),t:id});draw()};
 $('mix').onclick=()=>{const old=copy(S),a=S.players;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}a.forEach((p,i)=>p.t=S.teams[i%S.teams.length].id);draw();toast('Teams ausgelost',old)};
-$('mode').onchange=()=>{S.mode=$('mode').value;S.goal=S.mode==='avg'?200:200*Math.max(1,...S.teams.map(t=>mem(t).length));draw()};
+$('mode').onchange=()=>{S.mode=$('mode').value;S.goal=stdGoal();draw()};
+for(const k of['solo','team'])$(k).onclick=()=>{if(S.solo===(k==='solo'))return;S.solo=k==='solo';S.goal=stdGoal();draw()};
 $('goal').oninput=()=>{const g=Math.round(+$('goal').value);if(g>0){S.goal=g;save()}};
 $('goal').onchange=()=>$('goal').value=S.goal;
 
@@ -230,7 +244,8 @@ const hot=window.claude?.hot;
 function start(d){
   let s=d?.teams?d:null;
   if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  S=s?.teams?s:init();view=S.rounds.length-1;draw();
+  S=s?.teams?s:init();
+  if(S.solo==null){S.solo=S.rounds.length<2;if(S.solo)S.goal=200}view=S.rounds.length-1;draw();
 }
 hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
