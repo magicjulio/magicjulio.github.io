@@ -247,7 +247,7 @@ const links = [
   { label: "GitHub", href: "https://github.com/magicjulio", meta: "magicjulio" },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/julius-grosserode-20219b222/",
+    href: "https://www.linkedin.com/in/julius-gro%C3%9Ferode-20219b222/",
     meta: "julius-grosserode",
   },
   {

@@ -10,7 +10,7 @@ import { L } from "../components/l";
 const GITHUB_REPOS_URL =
   "https://api.github.com/users/magicjulio/repos?sort=updated&per_page=100";
 const GITHUB_PROFILE_URL = "https://github.com/magicjulio";
-const LINKEDIN_URL = "https://www.linkedin.com/in/julius-grosserode-20219b222/";
+const LINKEDIN_URL = "https://www.linkedin.com/in/julius-gro%C3%9Ferode-20219b222/";
 const EMAIL = "julius@grossero.de";
 
 const hiddenRepoNames = new Set(["magicjulio", "magicjulio.github.io"]);
